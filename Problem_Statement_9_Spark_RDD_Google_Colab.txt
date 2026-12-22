@@ -1,0 +1,417 @@
+=====================================================================================
+     PROBLEM STATEMENT 9  -  EMPLOYEE DATA ANALYSIS USING SPARK RDD  (GOOGLE COLAB)
+=====================================================================================
+
+TASKS:
+ 1. Load the dataset as an RDD and display the total number of records.
+ 2. Use map() and filter() to select employees based on department/salary.
+ 3. Use reduceByKey() or groupByKey() to compute department-wise salary statistics.
+ 4. Sort the result, display the top records and identify transformations and
+    actions used.
+
+-------------------------------------------------------------------------------------
+WHICH TOOL IS USED?
+-------------------------------------------------------------------------------------
+ -> This is NOT MongoDB.
+ -> RDD, map(), filter(), reduceByKey(), groupByKey(), sortBy(), count(),
+    collect(), take() all belong to  >>> APACHE SPARK (PySpark) <<<
+ -> Platform used : GOOGLE COLAB (free, runs in the browser, nothing to install
+                    on your laptop)
+ -> Storage used  : Colab's local disk (/content folder) instead of HDFS
+ -> Language      : Python 3
+
+ HOW TO USE THIS FILE:
+   * Every block between  ----- CELL n -----  lines is ONE Colab code cell.
+   * Copy the whole block -> paste in a new code cell -> press Shift + Enter.
+   * Run the cells in order, from CELL 1 to the last cell.
+
+
+=====================================================================================
+ PART A : OPEN GOOGLE COLAB
+=====================================================================================
+
+ STEP 1 : Open Chrome and go to   https://colab.research.google.com
+ STEP 2 : Sign in with your Google (Gmail) account.
+ STEP 3 : Click  "New notebook"  (or File -> New notebook).
+ STEP 4 : Rename it: click "Untitled0.ipynb" at the top-left and type
+          Problem_Statement_9_Spark_RDD
+ STEP 5 : To add a new code cell, click  "+ Code"  at the top.
+ STEP 6 : To run a cell, click the Play button on its left, or press Shift + Enter.
+
+
+=====================================================================================
+ PART B : INSTALL PYSPARK AND START SPARK
+=====================================================================================
+
+----- CELL 1 : Install PySpark (takes 30-60 seconds) -----
+!pip install pyspark
+-----------------------------------------------------------
+
+ EXPECTED: "Successfully installed pyspark-x.x.x"  (or "Requirement already
+           satisfied" - both are OK)
+
+----- CELL 2 : Create SparkContext (sc) -----
+from pyspark import SparkContext
+sc = SparkContext.getOrCreate()
+sc.setLogLevel("ERROR")
+print("Spark version :", sc.version)
+-----------------------------------------------------------
+
+ EXPECTED: Spark version : 3.x.x
+
+
+=====================================================================================
+ PART C : CREATE THE DATASET (employees.csv)
+=====================================================================================
+
+ >>> METHOD 1 (EASIEST) - write the file directly from a cell:
+
+----- CELL 3 : Create employees.csv -----
+%%writefile /content/employees.csv
+emp_id,name,age,department,designation,salary,city,skills
+201,Riya,25,IT,Software Developer,55000,Pune,Python|MongoDB
+202,Rahul,31,IT,Senior Developer,78000,Mumbai,Java|Spark
+203,Neha,29,HR,HR Executive,48000,Pune,Recruitment|Excel
+204,Rohan,35,Finance,Analyst,62000,Nashik,Excel|SQL
+205,Amit,28,IT,Developer,58000,Pune,Java|MongoDB
+206,Priya,33,Finance,Manager,85000,Mumbai,PowerBI|SQL
+207,Rakesh,27,Sales,Sales Executive,51000,Pune,CRM|Communication
+208,Meera,30,HR,HR Manager,72000,Nagpur,HRMS|Analytics
+209,Raj,26,IT,Support Engineer,49500,Pune,Linux|Networking
+210,Sonal,32,Sales,Regional Manager,91000,Mumbai,Sales|Leadership
+-----------------------------------------------------------
+
+ NOTE: %%writefile MUST be the very first line of the cell.
+ EXPECTED: Writing /content/employees.csv
+
+ >>> METHOD 2 - upload the file from your laptop instead:
+     Click the FOLDER icon on the left sidebar -> click the UPLOAD icon ->
+     choose employees.csv from your Downloads folder -> click OK on the warning.
+     The file will be at  /content/employees.csv
+
+----- CELL 4 : Verify the file -----
+!cat /content/employees.csv
+!wc -l /content/employees.csv
+-----------------------------------------------------------
+
+ EXPECTED: the 11 lines of data, and  "11 /content/employees.csv"
+
+
+=====================================================================================
+ TASK 1 : LOAD DATASET AS RDD AND DISPLAY TOTAL NUMBER OF RECORDS
+=====================================================================================
+
+----- CELL 5 : Task 1 -----
+# 1.1 Load the file as an RDD
+emp_rdd = sc.textFile("/content/employees.csv")
+
+# 1.2 First 3 lines (including header)
+print("First 3 lines :", emp_rdd.take(3))
+
+# 1.3 Separate the header
+header = emp_rdd.first()
+print("Header :", header)
+
+# 1.4 Remove the header -> only data records remain
+data_rdd = emp_rdd.filter(lambda line: line != header)
+
+# 1.5 Split every line by comma -> each record becomes a list of fields
+emp = data_rdd.map(lambda line: line.split(","))
+
+# 1.6 Display all records
+print("\nAll employee records:")
+for r in emp.collect():
+    print(r)
+
+# 1.7 Count
+print("\nTotal lines including header :", emp_rdd.count())
+print("Total employee records       :", emp.count())
+-----------------------------------------------------------
+
+ EXPECTED OUTPUT (last 2 lines):
+   Total lines including header : 11
+   Total employee records       : 10
+
+ FIELD INDEX REFERENCE (used in all code below):
+   f[0]=emp_id  f[1]=name  f[2]=age  f[3]=department  f[4]=designation
+   f[5]=salary  f[6]=city  f[7]=skills
+
+
+=====================================================================================
+ TASK 2 : USE map() AND filter() TO SELECT EMPLOYEES BY DEPARTMENT / SALARY
+=====================================================================================
+
+----- CELL 6 : Task 2 -----
+# 2.1 map() -> (name, department, salary) for every employee
+name_dept_sal = emp.map(lambda f: (f[1], f[3], int(f[5])))
+print("2.1 map() -> (name, department, salary):")
+for r in name_dept_sal.collect():
+    print(r)
+
+# 2.2 filter() -> IT department
+it_emp = emp.filter(lambda f: f[3] == "IT").map(lambda f: (f[1], f[4], int(f[5])))
+print("\n2.2 IT department employees:")
+for r in it_emp.collect():
+    print(r)
+print("IT employees count :", it_emp.count())
+
+# 2.3 filter() -> salary greater than 60000
+high_sal = emp.filter(lambda f: int(f[5]) > 60000).map(lambda f: (f[1], f[3], int(f[5])))
+print("\n2.3 Employees with salary > 60000:")
+for r in high_sal.collect():
+    print(r)
+print("Count :", high_sal.count())
+
+# 2.4 filter() with BOTH conditions -> IT AND salary > 50000
+it_high = emp.filter(lambda f: f[3] == "IT" and int(f[5]) > 50000).map(lambda f: (f[1], int(f[5])))
+print("\n2.4 IT employees with salary > 50000:")
+for r in it_high.collect():
+    print(r)
+
+# 2.5 filter() -> employees working in Pune
+pune_emp = emp.filter(lambda f: f[6] == "Pune").map(lambda f: (f[1], f[3], f[6]))
+print("\n2.5 Employees in Pune:")
+for r in pune_emp.collect():
+    print(r)
+-----------------------------------------------------------
+
+ EXPECTED OUTPUT:
+   2.2 IT department employees:
+     ('Riya', 'Software Developer', 55000)
+     ('Rahul', 'Senior Developer', 78000)
+     ('Amit', 'Developer', 58000)
+     ('Raj', 'Support Engineer', 49500)
+     IT employees count : 4
+
+   2.3 Employees with salary > 60000:
+     ('Rahul', 'IT', 78000)
+     ('Rohan', 'Finance', 62000)
+     ('Priya', 'Finance', 85000)
+     ('Meera', 'HR', 72000)
+     ('Sonal', 'Sales', 91000)
+     Count : 5
+
+   2.4 IT employees with salary > 50000:
+     ('Riya', 55000)
+     ('Rahul', 78000)
+     ('Amit', 58000)
+
+   2.5 Employees in Pune: Riya, Neha, Amit, Rakesh, Raj (5 employees)
+
+
+=====================================================================================
+ TASK 3 : DEPARTMENT-WISE SALARY STATISTICS USING reduceByKey() / groupByKey()
+=====================================================================================
+
+----- CELL 7 : Task 3 (reduceByKey) -----
+# 3.1 Pair RDD -> (department, salary)
+dept_sal = emp.map(lambda f: (f[3], int(f[5])))
+
+# 3.2 TOTAL salary per department
+dept_total = dept_sal.reduceByKey(lambda a, b: a + b)
+print("3.2 Total salary :", dept_total.collect())
+
+# 3.3 NUMBER of employees per department
+dept_count = emp.map(lambda f: (f[3], 1)).reduceByKey(lambda a, b: a + b)
+print("3.3 Employee count :", dept_count.collect())
+
+# 3.4 MAXIMUM salary per department
+dept_max = dept_sal.reduceByKey(lambda a, b: max(a, b))
+print("3.4 Max salary :", dept_max.collect())
+
+# 3.5 MINIMUM salary per department
+dept_min = dept_sal.reduceByKey(lambda a, b: min(a, b))
+print("3.5 Min salary :", dept_min.collect())
+
+# 3.6 AVERAGE salary per department (sum, count method)
+dept_avg = (dept_sal.mapValues(lambda s: (s, 1))
+                    .reduceByKey(lambda a, b: (a[0] + b[0], a[1] + b[1]))
+                    .mapValues(lambda x: round(x[0] / x[1], 2)))
+print("3.6 Average salary :", dept_avg.collect())
+
+# 3.7 ALL STATISTICS TOGETHER -> (total, count, max, min) in one reduceByKey
+dept_stats = (dept_sal.mapValues(lambda s: (s, 1, s, s))
+                      .reduceByKey(lambda a, b: (a[0] + b[0], a[1] + b[1], max(a[2], b[2]), min(a[3], b[3])))
+                      .map(lambda x: (x[0], x[1][0], x[1][1], round(x[1][0] / x[1][1], 2), x[1][2], x[1][3])))
+
+print("\n3.7 DEPARTMENT-WISE SALARY STATISTICS")
+print("%-10s %-12s %-6s %-10s %-8s %-8s" % ("Dept", "Total", "Count", "Average", "Max", "Min"))
+print("-" * 58)
+for d in dept_stats.collect():
+    print("%-10s %-12d %-6d %-10.2f %-8d %-8d" % d)
+-----------------------------------------------------------
+
+----- CELL 8 : Task 3 (groupByKey) -----
+# 3.8 Salaries in each department
+dept_group = dept_sal.groupByKey().mapValues(list)
+print("3.8 Salaries per department:")
+for r in dept_group.collect():
+    print(r)
+
+# 3.9 Names of employees in each department
+dept_names = emp.map(lambda f: (f[3], f[1])).groupByKey().mapValues(list)
+print("\n3.9 Employees per department:")
+for r in dept_names.collect():
+    print(r)
+
+# 3.10 Average salary using groupByKey
+dept_avg_g = dept_sal.groupByKey().mapValues(lambda v: round(sum(v) / len(v), 2))
+print("\n3.10 Average salary (groupByKey):", dept_avg_g.collect())
+-----------------------------------------------------------
+
+ EXPECTED OUTPUT - DEPARTMENT-WISE SALARY STATISTICS
+ (order of rows may be different on your screen - that is normal in Spark)
+
+ +-----------+--------------+-------+-----------+--------+--------+
+ | Department| Total Salary | Count |  Average  |  Max   |  Min   |
+ +-----------+--------------+-------+-----------+--------+--------+
+ | IT        |    240500    |   4   |  60125.00 | 78000  | 49500  |
+ | HR        |    120000    |   2   |  60000.00 | 72000  | 48000  |
+ | Finance   |    147000    |   2   |  73500.00 | 85000  | 62000  |
+ | Sales     |    142000    |   2   |  71000.00 | 91000  | 51000  |
+ +-----------+--------------+-------+-----------+--------+--------+
+
+ groupByKey() output (salaries):
+   ('IT', [55000, 78000, 58000, 49500])
+   ('HR', [48000, 72000])
+   ('Finance', [62000, 85000])
+   ('Sales', [51000, 91000])
+
+
+=====================================================================================
+ TASK 4 : SORT THE RESULT AND DISPLAY TOP RECORDS
+=====================================================================================
+
+----- CELL 9 : Task 4 -----
+# 4.1 Departments sorted by TOTAL salary (highest first)
+sorted_total = dept_total.sortBy(lambda x: x[1], ascending=False)
+print("4.1 Departments by total salary (desc):")
+for r in sorted_total.collect():
+    print(r)
+
+# 4.2 Departments sorted by AVERAGE salary (highest first)
+sorted_avg = dept_avg.sortBy(lambda x: x[1], ascending=False)
+print("\n4.2 Departments by average salary (desc):")
+for r in sorted_avg.collect():
+    print(r)
+
+# 4.3 Departments sorted alphabetically (sortByKey)
+print("\n4.3 Departments A-Z:", dept_total.sortByKey().collect())
+
+# 4.4 TOP 2 departments by total salary
+print("\n4.4 Top 2 departments:", sorted_total.take(2))
+
+# 4.5 TOP 3 highest paid employees (sortBy + take)
+top3 = emp.map(lambda f: (f[1], f[3], int(f[5]))).sortBy(lambda x: x[2], ascending=False)
+print("\n4.5 Top 3 highest paid employees:")
+for r in top3.take(3):
+    print(r)
+
+# 4.6 Same TOP 3 using takeOrdered()
+print("\n4.6 Top 3 (takeOrdered):", emp.map(lambda f: (f[1], int(f[5]))).takeOrdered(3, key=lambda x: -x[1]))
+
+# 4.7 LOWEST 3 paid employees
+print("\n4.7 Lowest 3 paid:", emp.map(lambda f: (f[1], int(f[5]))).takeOrdered(3, key=lambda x: x[1]))
+-----------------------------------------------------------
+
+ EXPECTED OUTPUT:
+   4.1 ('IT', 240500)  ('Finance', 147000)  ('Sales', 142000)  ('HR', 120000)
+   4.2 ('Finance', 73500.0)  ('Sales', 71000.0)  ('IT', 60125.0)  ('HR', 60000.0)
+   4.3 [('Finance', 147000), ('HR', 120000), ('IT', 240500), ('Sales', 142000)]
+   4.4 [('IT', 240500), ('Finance', 147000)]
+   4.5 ('Sonal', 'Sales', 91000)
+       ('Priya', 'Finance', 85000)
+       ('Rahul', 'IT', 78000)
+   4.6 [('Sonal', 91000), ('Priya', 85000), ('Rahul', 78000)]
+   4.7 [('Neha', 48000), ('Raj', 49500), ('Rakesh', 51000)]
+
+----- CELL 10 : (Optional) Save the result and view it -----
+!rm -rf /content/dept_stats_output
+dept_stats.sortBy(lambda x: x[1], ascending=False).saveAsTextFile("/content/dept_stats_output")
+!ls /content/dept_stats_output
+!cat /content/dept_stats_output/part-*
+-----------------------------------------------------------
+
+ NOTE: The "!rm -rf" line deletes the old output first, so you can run this cell
+       again without the "Output directory already exists" error.
+
+----- CELL 11 : (Optional) Stop Spark at the end -----
+sc.stop()
+-----------------------------------------------------------
+
+
+=====================================================================================
+ TRANSFORMATIONS AND ACTIONS USED  (Task 4 - Identification)
+=====================================================================================
+
+ TRANSFORMATION = creates a NEW RDD from an existing RDD. It is LAZY
+                  (nothing runs until an action is called).
+ ACTION         = triggers the actual computation and RETURNS a result to the
+                  driver program or WRITES data to storage.
+
+ +----+-----------------+----------------+---------------------------------------------+
+ | No | Function        | Type           | Use in this assignment                      |
+ +----+-----------------+----------------+---------------------------------------------+
+ |  1 | textFile()      | Creates RDD    | Load employees.csv                          |
+ |  2 | map()           | Transformation | Split lines, make (dept, salary) pairs      |
+ |  3 | filter()        | Transformation | Remove header, select IT / salary > 60000   |
+ |  4 | mapValues()     | Transformation | Convert salary to (salary,1) / list / avg   |
+ |  5 | reduceByKey()   | Transformation | Dept-wise total, count, max, min, avg       |
+ |  6 | groupByKey()    | Transformation | Group salaries / names per department       |
+ |  7 | sortBy()        | Transformation | Sort by total / average / salary            |
+ |  8 | sortByKey()     | Transformation | Sort departments alphabetically             |
+ |  9 | count()         | Action         | Total number of records                     |
+ | 10 | first()         | Action         | Get header line                             |
+ | 11 | collect()       | Action         | Display all records of an RDD               |
+ | 12 | take(n)         | Action         | Display first / top n records               |
+ | 13 | takeOrdered()   | Action         | Top / bottom n employees by salary          |
+ | 14 | saveAsTextFile()| Action         | Save final result to disk                   |
+ +----+-----------------+----------------+---------------------------------------------+
+
+ reduceByKey() vs groupByKey():
+   * reduceByKey() combines values on each partition FIRST, then shuffles
+     -> less data transfer -> FASTER, preferred for sum / count / max / min.
+   * groupByKey() shuffles ALL values, then groups them -> more network
+     traffic -> use only when you need the full list of values.
+
+ Lineage (DAG) of the main flow:
+   textFile -> filter(header) -> map(split) -> map((dept,salary))
+            -> reduceByKey(sum) -> sortBy(total, desc) -> take(2)  [ACTION]
+
+
+=====================================================================================
+ COMMON ERRORS AND FIXES (COLAB)
+=====================================================================================
+ 1. "ModuleNotFoundError: No module named 'pyspark'"
+        -> Run CELL 1 (!pip install pyspark) first.
+ 2. "Input path does not exist: /content/employees.csv"
+        -> Run CELL 3 again. Colab deletes files when the session restarts.
+ 3. "UsageError: Line magic function %%writefile not found"
+        -> %%writefile must be the FIRST line of the cell (no blank line above).
+ 4. "NameError: name 'emp' is not defined"
+        -> Run the cells in order. Runtime -> Run all  runs everything.
+ 5. "Cannot run multiple SparkContexts at once"
+        -> CELL 2 uses getOrCreate() so this should not happen. If it does:
+           Runtime -> Restart session, then run all cells again.
+ 6. "Output directory already exists"
+        -> CELL 10 already deletes it with !rm -rf. Run the full cell.
+ 7. Session disconnected / files gone after a break
+        -> Runtime -> Run all  (re-installs pyspark and re-creates the file).
+
+ TIP: To save your notebook, use File -> Save a copy in Drive. To submit,
+      use File -> Download -> Download .ipynb  (or Print -> Save as PDF).
+
+
+=====================================================================================
+ CONCLUSION
+=====================================================================================
+ The employee dataset was loaded into Spark as an RDD in Google Colab using
+ PySpark. The total number of records (10) was counted. map() and filter() were
+ used to select employees by department (IT) and salary (> 60000). reduceByKey()
+ and groupByKey() were used to compute department-wise total, count, average,
+ maximum and minimum salary. The results were sorted using sortBy()/sortByKey()
+ and top records were displayed using take() and takeOrdered(). Transformations
+ (map, filter, mapValues, reduceByKey, groupByKey, sortBy, sortByKey) are lazy,
+ and actions (count, first, collect, take, takeOrdered, saveAsTextFile) trigger
+ the execution.
+=====================================================================================

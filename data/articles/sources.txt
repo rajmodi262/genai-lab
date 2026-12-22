@@ -1,0 +1,8 @@
+generative_ai.html	https://en.wikipedia.org/wiki/Generative_artificial_intelligence
+autoencoder.html	https://en.wikipedia.org/wiki/Autoencoder
+variational_autoencoder.html	https://en.wikipedia.org/wiki/Variational_autoencoder
+transformer_model.html	https://en.wikipedia.org/wiki/Transformer_(deep_learning_architecture)
+large_language_model.html	https://en.wikipedia.org/wiki/Large_language_model
+retrieval_augmented_generation.html	https://en.wikipedia.org/wiki/Retrieval-augmented_generation
+prompt_engineering.html	https://en.wikipedia.org/wiki/Prompt_engineering
+ai_agent.html	https://en.wikipedia.org/wiki/Intelligent_agent

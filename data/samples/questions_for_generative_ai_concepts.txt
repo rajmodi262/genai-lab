@@ -1,0 +1,78 @@
+QUESTIONS TO ASK AFTER UPLOADING generative_ai_concepts.txt
+(Expected answers are given so you can check the RAG system is grounded in the file.)
+
+A. EASY FACT LOOKUP (exact facts from the file)
+1. When was ChatGPT launched and how fast did it reach 100 million users?
+   -> November 2022; about two months.
+2. Who introduced the Variational Autoencoder and in which year?
+   -> Diederik Kingma and Max Welling, 2013.
+3. Who invented GANs?
+   -> Ian Goodfellow and colleagues, 2014.
+4. Which paper introduced the Transformer?
+   -> "Attention Is All You Need" by Vaswani et al. at Google, 2017.
+5. How many parameters does GPT-3 have?
+   -> 175 billion.
+6. How many dimensions does all-MiniLM-L6-v2 produce?
+   -> 384.
+7. Who introduced RAG and when?
+   -> Patrick Lewis and colleagues at Facebook AI Research, 2020.
+
+B. CONCEPT EXPLANATIONS (the answer must be assembled from a section)
+8. What is the reparameterization trick and why is it needed?
+   -> z = mu + sigma * epsilon with epsilon ~ N(0, I); it lets gradients flow through mu and sigma.
+9. Explain the two terms in the VAE loss.
+   -> Reconstruction loss + KL-divergence toward N(0, I); together the negative ELBO.
+10. How does self-attention work?
+   -> Query, Key, Value vectors; softmax(QK^T / sqrt(d_k)) weights; weighted sum of Values.
+11. What is the difference between temperature, top-k and top-p?
+   -> Temperature controls randomness; top-k samples from the k most likely tokens; top-p samples from the smallest set whose probability exceeds p.
+12. What are the two phases of RAG?
+   -> Indexing (load, chunk, embed, store) and query (embed question, retrieve top-k, generate a grounded answer).
+13. What is HNSW?
+   -> Hierarchical Navigable Small World: a multi-layer graph ANN index searched greedily from a sparse top layer down.
+
+C. SEMANTIC / PARAPHRASED QUESTIONS (words differ from the file - tests vector search)
+14. What is it called when a language model confidently gives false information, and how can we reduce it?
+   -> Hallucination; reduce it with RAG / grounding and by verifying outputs.
+15. How can I make a big language model learn my task without retraining all its weights?
+   -> Parameter-efficient fine-tuning: LoRA / QLoRA.
+16. What problem happens when a GAN keeps producing the same kind of image?
+   -> Mode collapse.
+17. How do image generators like Midjourney turn noise into a picture?
+   -> Diffusion: start from noise and denoise step by step with a U-Net, guided by text.
+18. How can a program let the language model use a calculator?
+   -> Tool / function calling with a JSON schema; the app runs the function and returns the result.
+
+D. COMPARISON QUESTIONS
+19. What is the difference between discriminative and generative models?
+   -> Discriminative estimates P(y|x); generative learns P(x) or P(x, y) and can sample new data.
+20. Compare encoder-only, decoder-only and encoder-decoder Transformers.
+   -> BERT (understanding), GPT (generation), T5/BART (translation, summarization).
+21. When should I use RAG and when should I use fine-tuning?
+   -> RAG for adding factual / up-to-date knowledge; fine-tuning for changing style, format or behaviour.
+22. Why are VAE images blurry compared to GAN images?
+   -> The file says VAE images are often slightly blurry compared with GAN images.
+23. What is the difference between keyword search and semantic search?
+   -> BM25 matches exact words (names, codes); semantic search matches meaning; hybrid combines both.
+
+E. LIST QUESTIONS
+24. List the basic components of an AI agent.
+   -> LLM, tools, instructions (system prompt), memory, orchestration loop.
+25. Name five vector databases.
+   -> ChromaDB, FAISS, Pinecone, Weaviate, Milvus, Qdrant, pgvector.
+26. What are the main risks of generative AI?
+   -> Hallucination, bias, deepfakes, copyright, privacy, prompt injection, energy cost, job displacement.
+27. Which metrics are used to evaluate image and language models?
+   -> FID, Inception Score; perplexity, BLEU, ROUGE, MMLU; human evaluation.
+
+F. "NOT IN THE FILE" TESTS (the system should refuse instead of inventing)
+28. Who won the 2011 Cricket World Cup?
+   -> Should say the file does not contain this.
+29. What is the price of an NVIDIA H100 GPU?
+   -> Should say the file does not contain this.
+30. What is the capital of Australia?
+   -> Should say the file does not contain this.
+
+TIP FOR THE DEMO: ask one question from each group (A, C, D and F). Group C shows the power of semantic
+search: the question uses different words from the document but still finds the right section.
+Group F shows grounding: the answer comes only from the uploaded file.

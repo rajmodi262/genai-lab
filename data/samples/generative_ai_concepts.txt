@@ -1,0 +1,121 @@
+GENERATIVE ARTIFICIAL INTELLIGENCE: CONCEPTS, MODELS AND APPLICATIONS
+A study guide prepared for the Generative AI Laboratory (AID4PE54A), MIT World Peace University, Pune
+
+1. WHAT IS GENERATIVE AI?
+Generative Artificial Intelligence (Generative AI or GenAI) is the branch of artificial intelligence that creates new content such as text, images, audio, video, code and synthetic data. Traditional "discriminative" models learn to separate classes: they estimate P(y | x), the probability of a label y given an input x. A spam filter or an image classifier is discriminative. A generative model instead learns the distribution of the data itself, P(x), or the joint distribution P(x, y). Once it has learned that distribution, it can sample from it and produce new examples that look like the training data but did not exist before.
+Generative AI became mainstream in 2022 with the public release of ChatGPT (November 2022) and text-to-image systems such as DALL-E 2, Midjourney and Stable Diffusion. These systems are built on decades of research in neural networks, probabilistic modelling and representation learning.
+
+2. A SHORT HISTORY
+1966 - ELIZA, an early rule-based chatbot, imitated a psychotherapist using pattern matching.
+2013 - Diederik Kingma and Max Welling introduced the Variational Autoencoder (VAE).
+2014 - Ian Goodfellow and colleagues introduced Generative Adversarial Networks (GANs).
+2017 - The paper "Attention Is All You Need" by Vaswani et al. at Google introduced the Transformer architecture.
+2018 - OpenAI released GPT-1 and Google released BERT, starting the era of pre-trained language models.
+2020 - GPT-3, with 175 billion parameters, showed strong few-shot learning abilities. Denoising diffusion probabilistic models (DDPM) were published by Ho et al.
+2022 - Stable Diffusion was released openly; ChatGPT was launched and reached 100 million users in about two months.
+2023 onward - Multimodal models (text, image, audio together), open-weight models such as LLaMA and Mistral, and AI agents became widespread.
+
+3. AUTOENCODERS
+An autoencoder is a neural network trained to reproduce its input at its output. It has two parts. The encoder compresses the input x into a small latent vector z (the bottleneck). The decoder reconstructs x-hat from z. The training loss measures the difference between x and x-hat, for example mean squared error or binary cross-entropy. Because z is much smaller than x, the network is forced to learn the most important features of the data.
+In image autoencoders, the encoder usually uses convolution and max-pooling layers to reduce spatial size, and the decoder uses up-sampling or transposed convolution layers to restore it. Max-pooling keeps the largest value in each window and halves the resolution. Up-sampling repeats pixels to double the resolution.
+Uses of autoencoders include dimensionality reduction, image denoising (denoising autoencoders), anomaly detection (high reconstruction error means an unusual input) and feature learning. A plain autoencoder is a weak generator because its latent space has gaps: random points in it may decode to meaningless images.
+
+4. VARIATIONAL AUTOENCODERS (VAE)
+A Variational Autoencoder makes the autoencoder probabilistic. Instead of producing a single point z, the encoder outputs the parameters of a probability distribution: a mean vector mu and a log-variance vector log sigma squared. A latent vector is then sampled from this Gaussian distribution.
+The reparameterization trick writes the sample as z = mu + sigma * epsilon, where epsilon is drawn from a standard normal distribution N(0, I). This moves the randomness into epsilon, so gradients can flow back through mu and sigma during training.
+The VAE loss has two terms. The reconstruction loss makes the output similar to the input. The KL-divergence term, KL(N(mu, sigma^2) || N(0, I)), pushes every encoded distribution toward the standard normal prior. Together they form the negative of the Evidence Lower Bound (ELBO).
+Because the latent space is regularised to look like N(0, I), it becomes smooth and continuous. We can sample any z from N(0, I), pass it through the decoder, and obtain a realistic new image. Interpolating between two latent points produces a smooth morph between two images. VAE images are often slightly blurry compared with GAN images.
+
+5. GENERATIVE ADVERSARIAL NETWORKS (GAN)
+A GAN trains two neural networks against each other. The generator G takes random noise z and produces a fake sample G(z). The discriminator D receives real and fake samples and outputs the probability that a sample is real. The generator tries to fool the discriminator, and the discriminator tries not to be fooled. This is a minimax game. At the ideal equilibrium, the generator's samples are indistinguishable from real data and the discriminator outputs 0.5 for everything.
+Important GAN variants: DCGAN uses convolutional layers; Conditional GAN (cGAN) generates samples of a requested class; CycleGAN translates images between domains without paired examples (for example horses to zebras); StyleGAN, developed by NVIDIA, generates highly realistic human faces with controllable styles; Pix2Pix performs paired image-to-image translation.
+Common GAN problems: mode collapse, where the generator produces only a few kinds of outputs; training instability; and vanishing gradients when the discriminator becomes too strong. Wasserstein GAN (WGAN) uses the Earth Mover's distance to make training more stable.
+
+6. DIFFUSION MODELS
+Diffusion models generate data by learning to reverse a gradual noising process. In the forward process, Gaussian noise is added to an image over many steps (for example 1000 steps) until it becomes pure noise. In the reverse process, a neural network, usually a U-Net, learns to predict and remove the noise one step at a time. To generate a new image, the model starts from random noise and denoises it step by step.
+Latent diffusion models, such as Stable Diffusion, run the diffusion process in the compressed latent space of an autoencoder instead of on full-resolution pixels, which makes them much faster. Text conditioning is added through a text encoder (such as CLIP) and cross-attention layers, so a prompt like "an astronaut riding a horse" guides the image. Classifier-free guidance controls how strongly the image follows the prompt.
+Diffusion models currently produce the highest-quality images and are used in DALL-E 2 and 3, Midjourney, Stable Diffusion and Imagen. Their main disadvantage is slower generation, because many denoising steps are needed.
+
+7. THE TRANSFORMER ARCHITECTURE
+The Transformer, introduced in 2017, is the foundation of modern large language models. It replaced recurrent neural networks (RNNs and LSTMs) because it processes all tokens of a sequence in parallel and captures long-range dependencies better.
+Self-attention is the core idea. Every token is projected into three vectors: a Query (Q), a Key (K) and a Value (V). The attention weights are computed as softmax(Q K^T / sqrt(d_k)), and the output is the weighted sum of the Values. In this way each word decides how much to "attend" to every other word. For example, in "The animal didn't cross the street because it was tired", self-attention helps the model link "it" with "animal".
+Multi-head attention runs several attention operations in parallel so the model can capture different kinds of relationships. Because attention has no built-in sense of order, positional encodings (sinusoidal, learned, or rotary RoPE) are added to the token embeddings. Each Transformer block also contains a feed-forward network, residual connections and layer normalisation.
+There are three families of Transformers. Encoder-only models such as BERT read text in both directions and are good for understanding tasks like classification and named entity recognition. Decoder-only models such as GPT generate text left to right and are used for chatbots and text generation. Encoder-decoder models such as T5 and BART are good for sequence-to-sequence tasks like translation and summarization.
+
+8. LARGE LANGUAGE MODELS (LLMs)
+A Large Language Model is a Transformer, usually decoder-only, trained on a very large text corpus to predict the next token. Training happens in stages. Pre-training on trillions of tokens teaches general language and world knowledge. Supervised fine-tuning (instruction tuning) on question-answer examples teaches the model to follow instructions. Reinforcement Learning from Human Feedback (RLHF) or Direct Preference Optimisation (DPO) aligns the model with human preferences so it becomes helpful, honest and harmless.
+Examples of LLMs: GPT-4 (OpenAI), Claude (Anthropic), Gemini (Google), LLaMA (Meta), Mistral, Qwen (Alibaba) and Granite (IBM). Model size is measured in parameters; for example Qwen2.5-3B has about 3 billion parameters, while frontier models have hundreds of billions.
+Scaling laws show that model performance improves predictably as parameters, data and compute increase. Some abilities, such as multi-step reasoning, appear only in larger models and are called emergent abilities.
+Limitations of LLMs: hallucination (confidently producing false information), a knowledge cut-off date, limited context window, bias inherited from training data, high computational cost and difficulty with exact arithmetic.
+
+9. TOKENS AND TOKENIZATION
+LLMs do not read words directly; they read tokens. A token can be a whole word, part of a word or a punctuation mark. Common tokenization algorithms are Byte-Pair Encoding (BPE, used by GPT models), WordPiece (used by BERT) and SentencePiece (used by T5 and LLaMA). As a rough rule, one token is about four characters or three quarters of an English word, so 100 tokens are about 75 words.
+The context window is the maximum number of tokens a model can process at once, including both the prompt and the generated output. Context windows range from about 4,000 tokens in older models to over one million tokens in some recent models. API usage is usually billed per token.
+
+10. PROMPT ENGINEERING
+Prompt engineering is the practice of designing inputs to get better outputs from a generative model without changing its weights. A good prompt usually has a clear instruction, relevant context, the input data and an output format specification.
+Zero-shot prompting gives only an instruction with no examples. One-shot prompting includes one solved example. Few-shot prompting includes several examples, which teaches the model the expected format and task through in-context learning. Chain-of-thought prompting asks the model to reason step by step, for example by adding "Let's think step by step", which improves accuracy on arithmetic and logic problems. Role prompting assigns a persona, such as "You are an experienced Python teacher". A system prompt sets the overall behaviour of a chat model.
+Decoding parameters control generation. Greedy decoding always picks the most likely token and is deterministic. Sampling picks tokens randomly according to their probabilities. Temperature controls randomness: a low temperature such as 0.2 gives focused, predictable output, while a high temperature such as 1.2 gives creative but less reliable output. Top-k sampling chooses only among the k most likely tokens. Top-p (nucleus) sampling chooses among the smallest set of tokens whose cumulative probability exceeds p. A repetition penalty reduces repeated phrases. Max new tokens and stop sequences control where output ends. A random seed makes sampling reproducible.
+IBM watsonx.ai provides a Prompt Lab where users can try prompts in Freeform or Structured mode, choose foundation models such as Granite and Llama, and tune these parameters.
+
+11. EMBEDDINGS AND VECTOR DATABASES
+An embedding is a dense numerical vector that represents the meaning of a piece of text, an image or another object. Sentence embedding models such as all-MiniLM-L6-v2 produce 384-dimensional vectors; OpenAI's text-embedding models produce 1536 or more dimensions. Texts with similar meanings have vectors that are close to each other, even if they share no words. For example, "car" and "automobile" have very similar embeddings.
+Similarity between vectors is measured with cosine similarity (the angle between vectors), dot product, or Euclidean distance. Cosine similarity ranges from -1 to 1, where 1 means the same direction.
+A vector database stores embeddings together with the original text and metadata and answers nearest-neighbour queries quickly. Examples are ChromaDB, FAISS (by Meta), Pinecone, Weaviate, Milvus, Qdrant and pgvector. Searching every vector one by one (flat search) is exact but slow for millions of vectors, so vector databases use Approximate Nearest Neighbour (ANN) indexes. The most popular ANN index is HNSW (Hierarchical Navigable Small World), a multi-layer graph in which the search starts at a sparse top layer and greedily moves closer to the query while descending to denser layers. Other index types include IVF (inverted file) and PQ (product quantization).
+Keyword search, such as the BM25 algorithm, matches exact words and is good for names, codes and rare terms. Semantic (vector) search matches meaning. Hybrid search combines both, for example with Reciprocal Rank Fusion (RRF). A cross-encoder re-ranker can then re-score the top results for higher precision.
+
+12. RETRIEVAL-AUGMENTED GENERATION (RAG)
+Retrieval-Augmented Generation combines a search system with an LLM. It was introduced by Patrick Lewis and colleagues at Facebook AI Research in 2020. RAG has two phases.
+In the indexing phase, documents are loaded, split into chunks (for example 500 to 1000 characters with some overlap), converted into embeddings and stored in a vector database. Chunk overlap prevents important sentences from being cut in half at chunk boundaries.
+In the query phase, the user's question is embedded with the same model, the top-k most similar chunks are retrieved, and these chunks are inserted into the prompt as context. The LLM then generates an answer that is grounded in the retrieved text and can cite its sources.
+Benefits of RAG: it gives the model access to private or recent information without retraining, it reduces hallucinations, it allows citations so answers can be verified, and the knowledge base can be updated simply by adding documents. RAG is usually cheaper and faster to update than fine-tuning. Fine-tuning is better for changing a model's style, format or specialised behaviour, while RAG is better for adding factual knowledge.
+RAG systems are evaluated on retrieval quality (Recall@k, Mean Reciprocal Rank) and on answer quality (faithfulness to the context, answer relevance and correctness). Frameworks that help build RAG applications include LangChain, LlamaIndex and Langflow.
+
+13. AI AGENTS AND TOOL CALLING
+An AI agent is a system that uses an LLM as its reasoning engine to achieve a goal by planning, taking actions and observing the results in a loop. The basic components of an agent are the LLM (the brain), tools (functions or APIs it can call), instructions (the system prompt), memory (conversation history and stored knowledge) and an orchestration loop.
+In tool calling, also called function calling, the developer describes each tool with a name, a description and a JSON schema of its parameters. Instead of answering in plain text, the LLM can output a structured request such as {"name": "calculator", "arguments": {"expression": "25*4"}}. The application executes the function and returns the result to the LLM, which then continues reasoning or writes the final answer. The ReAct pattern (Reason + Act) alternates thoughts, actions and observations.
+Agents can search the web, run code, query databases, send emails or call other agents. Multi-agent systems split a complex task among specialised agents. Langflow is a visual, drag-and-drop tool for building such agents and RAG pipelines, and flows can be exported as JSON or served as APIs. CrewAI and AutoGen are other agent frameworks.
+
+14. HUGGING FACE
+Hugging Face is a company and open-source community that hosts the Hugging Face Hub, a platform with more than a million models, hundreds of thousands of datasets and many demo applications. Spaces are hosted web apps, usually built with Gradio or Streamlit, that let anyone try a model in the browser. The transformers library provides the pipeline() function, which combines tokenization, model inference and post-processing in one call, for tasks such as sentiment analysis, named entity recognition, question answering, summarization, translation, fill-mask and text generation. Other libraries include datasets, diffusers (for diffusion models) and PEFT (for efficient fine-tuning).
+
+15. FINE-TUNING AND PARAMETER-EFFICIENT METHODS
+Fine-tuning continues training a pre-trained model on a smaller, task-specific dataset. Full fine-tuning updates all parameters and is expensive. Parameter-Efficient Fine-Tuning (PEFT) updates only a small number of parameters. LoRA (Low-Rank Adaptation) adds small trainable low-rank matrices to the attention layers while freezing the original weights, reducing trainable parameters by more than 99 percent. QLoRA combines LoRA with 4-bit quantization so large models can be fine-tuned on a single GPU. Quantization in general reduces the precision of weights (for example from 16-bit to 4-bit) to save memory and speed up inference, which is how models like Qwen2.5-3B can run locally through tools such as Ollama.
+
+16. MULTIMODAL GENERATIVE AI
+Multimodal models handle more than one type of data. CLIP (OpenAI, 2021) learns a shared embedding space for images and text and is used to guide image generation and to search images with text. Vision-language models such as GPT-4V, Gemini and LLaVA can describe and reason about images. Text-to-speech, speech-to-text (such as OpenAI Whisper), text-to-music and text-to-video models (such as OpenAI Sora) extend generative AI to audio and video.
+
+17. APPLICATIONS OF GENERATIVE AI
+Content creation: blog posts, marketing copy, scripts and social media content.
+Software development: code completion, test generation, debugging and documentation (GitHub Copilot is a well-known example).
+Healthcare: drug discovery by generating candidate molecules, medical report summarization and synthetic medical data for research while protecting patient privacy.
+Education: personalised tutoring, quiz generation and explanation of difficult concepts.
+Customer service: chatbots and virtual assistants that answer questions from company documents using RAG.
+Design and media: image generation, video editing, product design and game asset creation.
+Synthetic data generation: creating realistic but artificial datasets to train models when real data is scarce, private or imbalanced.
+Finance: report summarization, fraud scenario simulation and analyst assistants.
+
+18. RISKS, ETHICS AND RESPONSIBLE AI
+Hallucination: models can produce fluent but false statements, so outputs must be verified, especially in medicine, law and finance.
+Bias: models can reproduce social biases present in training data.
+Deepfakes and misinformation: realistic fake images, audio and video can be used to deceive people.
+Copyright and intellectual property: questions about training on copyrighted material and the ownership of generated content.
+Privacy: training data may contain personal information, and users may paste sensitive data into prompts.
+Security: prompt injection attacks can trick a model or agent into ignoring its instructions.
+Environmental cost: training large models consumes large amounts of energy.
+Job displacement: automation may change or replace some jobs.
+Responsible AI practices include human review of important outputs, transparency about AI use, watermarking generated content, red-teaming, bias evaluation, data governance and following regulations such as the European Union AI Act.
+
+19. EVALUATION OF GENERATIVE MODELS
+Image models are evaluated with the Frechet Inception Distance (FID), where a lower score means generated images are closer to real ones, and the Inception Score (IS). Language models are evaluated with perplexity (lower is better), BLEU for translation, ROUGE for summarization and benchmark suites such as MMLU for knowledge and reasoning. Human evaluation and LLM-as-a-judge methods are also widely used. RAG systems are evaluated for retrieval recall and answer faithfulness.
+
+20. KEY TERMS IN ONE PLACE
+Latent space: the compressed representation space learned by a model.
+Parameters: the learned weights of a neural network.
+Inference: using a trained model to make predictions or generate output.
+Hallucination: confident but incorrect generated output.
+Grounding: connecting model output to trusted source information.
+Context window: the maximum number of tokens a model can consider at once.
+Foundation model: a large model trained on broad data that can be adapted to many tasks.
+Open-weight model: a model whose weights are publicly released, such as LLaMA or Qwen, which can be run locally.
+Ollama: a tool for downloading and running open-weight LLMs on a personal computer, even without internet after the model is downloaded.

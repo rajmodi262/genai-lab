@@ -1,0 +1,11 @@
+emp_id,name,age,department,designation,salary,city,skills
+201,Riya,25,IT,Software Developer,55000,Pune,Python|MongoDB
+202,Rahul,31,IT,Senior Developer,78000,Mumbai,Java|Spark
+203,Neha,29,HR,HR Executive,48000,Pune,Recruitment|Excel
+204,Rohan,35,Finance,Analyst,62000,Nashik,Excel|SQL
+205,Amit,28,IT,Developer,58000,Pune,Java|MongoDB
+206,Priya,33,Finance,Manager,85000,Mumbai,PowerBI|SQL
+207,Rakesh,27,Sales,Sales Executive,51000,Pune,CRM|Communication
+208,Meera,30,HR,HR Manager,72000,Nagpur,HRMS|Analytics
+209,Raj,26,IT,Support Engineer,49500,Pune,Linux|Networking
+210,Sonal,32,Sales,Regional Manager,91000,Mumbai,Sales|Leadership

@@ -1,0 +1,472 @@
+=====================================================================================
+                PROBLEM STATEMENT 9  -  EMPLOYEE DATA ANALYSIS USING SPARK RDD
+=====================================================================================
+
+TASKS:
+ 1. Load the dataset as an RDD and display the total number of records.
+ 2. Use map() and filter() to select employees based on department/salary.
+ 3. Use reduceByKey() or groupByKey() to compute department-wise salary statistics.
+ 4. Sort the result, display the top records and identify transformations and
+    actions used.
+
+-------------------------------------------------------------------------------------
+WHICH DATABASE / TOOL IS USED?
+-------------------------------------------------------------------------------------
+ -> This is NOT MongoDB.
+ -> The functions RDD, map(), filter(), reduceByKey(), groupByKey(), sortBy(),
+    count(), collect(), take() all belong to  >>> APACHE SPARK (PySpark) <<<
+ -> Spark runs on top of HADOOP (HDFS is used for storage).
+ -> Platform used : CLOUDERA QuickStart VM (Hadoop + HDFS + Spark pre-installed)
+ -> Shell used    : pyspark  (Spark with Python)
+ -> Storage used  : HDFS  (Hadoop Distributed File System)
+
+ NOTE: Cloudera QuickStart has Spark 1.6 + Python 2.6/2.7. All code below is
+       written so that it works in BOTH Python 2 and Python 3. Copy it exactly.
+
+
+=====================================================================================
+ PART A : START CLOUDERA AND OPEN THE TERMINAL
+=====================================================================================
+
+ STEP 1 : Open VirtualBox / VMware Player.
+ STEP 2 : Select "cloudera-quickstart-vm" and click START (Power On).
+ STEP 3 : Wait until the CentOS desktop opens (takes 3-5 minutes).
+          If login is asked ->  Username: cloudera     Password: cloudera
+ STEP 4 : Click the black "Terminal" icon on the top bar of the desktop.
+
+ STEP 5 : Check that Hadoop (HDFS) is running. Type in the terminal:
+
+hdfs dfs -ls /
+
+          You should see folders like /user /tmp /hbase etc.
+
+ STEP 6 : (ONLY IF you get "Name node is in safe mode" error later) run:
+
+sudo -u hdfs hdfs dfsadmin -safemode leave
+
+
+=====================================================================================
+ PART B : CREATE THE DATASET (employees.csv)
+=====================================================================================
+
+ STEP 7 : Make a working folder and go into it:
+
+mkdir -p /home/cloudera/spark_lab
+cd /home/cloudera/spark_lab
+
+ STEP 8 : Create the CSV file.
+
+ >>> METHOD 1 (EASIEST - copy this whole block from "cat" till "EOF" and paste
+     into the terminal, then press Enter) :
+
+cat > employees.csv << 'EOF'
+emp_id,name,age,department,designation,salary,city,skills
+201,Riya,25,IT,Software Developer,55000,Pune,Python|MongoDB
+202,Rahul,31,IT,Senior Developer,78000,Mumbai,Java|Spark
+203,Neha,29,HR,HR Executive,48000,Pune,Recruitment|Excel
+204,Rohan,35,Finance,Analyst,62000,Nashik,Excel|SQL
+205,Amit,28,IT,Developer,58000,Pune,Java|MongoDB
+206,Priya,33,Finance,Manager,85000,Mumbai,PowerBI|SQL
+207,Rakesh,27,Sales,Sales Executive,51000,Pune,CRM|Communication
+208,Meera,30,HR,HR Manager,72000,Nagpur,HRMS|Analytics
+209,Raj,26,IT,Support Engineer,49500,Pune,Linux|Networking
+210,Sonal,32,Sales,Regional Manager,91000,Mumbai,Sales|Leadership
+EOF
+
+ >>> METHOD 2 (using text editor gedit) :
+
+gedit employees.csv
+
+     -> Paste the 11 lines of data (header + 10 rows) in the editor
+     -> Press Ctrl + S to save -> Close gedit.
+
+ STEP 9 : Verify the file is created correctly:
+
+cat employees.csv
+wc -l employees.csv
+
+          Output of wc -l should be :  11 employees.csv   (1 header + 10 records)
+
+
+=====================================================================================
+ PART C : LOAD THE DATASET INTO HDFS
+=====================================================================================
+
+ STEP 10 : Create a folder in HDFS:
+
+hdfs dfs -mkdir -p /user/cloudera/spark_lab
+
+ STEP 11 : Upload (put) the CSV file from local to HDFS:
+
+hdfs dfs -put -f /home/cloudera/spark_lab/employees.csv /user/cloudera/spark_lab/
+
+ STEP 12 : Verify the file in HDFS:
+
+hdfs dfs -ls /user/cloudera/spark_lab
+hdfs dfs -cat /user/cloudera/spark_lab/employees.csv
+
+
+=====================================================================================
+ PART D : OPEN THE SPARK SHELL (PYSPARK)
+=====================================================================================
+
+ STEP 13 : Start pyspark from terminal:
+
+pyspark
+
+           Wait till you see the Spark logo and the prompt  >>>
+           "sc" (SparkContext) is created automatically.
+
+ STEP 14 : (Optional) Hide the extra INFO log messages:
+
+sc.setLogLevel("ERROR")
+
+ IMPORTANT TIPS FOR PYSPARK SHELL:
+   * Paste ONE line at a time and press Enter.
+   * For "for" loops: paste the line, then press Enter TWO times.
+   * Do NOT add spaces at the beginning of a line (Python gives IndentationError).
+
+
+=====================================================================================
+ TASK 1 : LOAD DATASET AS RDD AND DISPLAY TOTAL NUMBER OF RECORDS
+=====================================================================================
+
+# 1.1  Load file from HDFS as an RDD
+emp_rdd = sc.textFile("/user/cloudera/spark_lab/employees.csv")
+
+# 1.2  See the first 3 lines (including header)
+emp_rdd.take(3)
+
+# 1.3  Separate the header line
+header = emp_rdd.first()
+header
+
+# 1.4  Remove the header -> only data records remain
+data_rdd = emp_rdd.filter(lambda line: line != header)
+
+# 1.5  Split every line by comma -> each record becomes a list of fields
+emp = data_rdd.map(lambda line: line.split(","))
+
+# 1.6  Display all records
+for r in emp.collect(): print(r)
+
+# 1.7  Total number of lines (with header) and total records (without header)
+print("Total lines including header : %d" % emp_rdd.count())
+print("Total employee records       : %d" % emp.count())
+
+ EXPECTED OUTPUT:
+   Total lines including header : 11
+   Total employee records       : 10
+
+ FIELD INDEX REFERENCE (used in all code below):
+   f[0]=emp_id  f[1]=name  f[2]=age  f[3]=department  f[4]=designation
+   f[5]=salary  f[6]=city  f[7]=skills
+
+
+=====================================================================================
+ TASK 2 : USE map() AND filter() TO SELECT EMPLOYEES BY DEPARTMENT / SALARY
+=====================================================================================
+
+# 2.1  map() -> create (name, department, salary) for every employee
+name_dept_sal = emp.map(lambda f: (f[1], f[3], int(f[5])))
+for r in name_dept_sal.collect(): print(r)
+
+# 2.2  filter() -> employees of IT department
+it_emp = emp.filter(lambda f: f[3] == "IT").map(lambda f: (f[1], f[4], int(f[5])))
+for r in it_emp.collect(): print(r)
+print("IT employees count : %d" % it_emp.count())
+
+ EXPECTED OUTPUT (IT department):
+   ('Riya', 'Software Developer', 55000)
+   ('Rahul', 'Senior Developer', 78000)
+   ('Amit', 'Developer', 58000)
+   ('Raj', 'Support Engineer', 49500)
+   IT employees count : 4
+
+# 2.3  filter() -> employees with salary greater than 60000
+high_sal = emp.filter(lambda f: int(f[5]) > 60000).map(lambda f: (f[1], f[3], int(f[5])))
+for r in high_sal.collect(): print(r)
+print("Employees with salary > 60000 : %d" % high_sal.count())
+
+ EXPECTED OUTPUT (salary > 60000):
+   ('Rahul', 'IT', 78000)
+   ('Rohan', 'Finance', 62000)
+   ('Priya', 'Finance', 85000)
+   ('Meera', 'HR', 72000)
+   ('Sonal', 'Sales', 91000)
+   Employees with salary > 60000 : 5
+
+# 2.4  filter() with BOTH conditions -> IT department AND salary > 50000
+it_high = emp.filter(lambda f: f[3] == "IT" and int(f[5]) > 50000).map(lambda f: (f[1], int(f[5])))
+for r in it_high.collect(): print(r)
+
+ EXPECTED OUTPUT:
+   ('Riya', 55000)
+   ('Rahul', 78000)
+   ('Amit', 58000)
+
+# 2.5  filter() -> employees working in Pune
+pune_emp = emp.filter(lambda f: f[6] == "Pune").map(lambda f: (f[1], f[3], f[6]))
+for r in pune_emp.collect(): print(r)
+
+ EXPECTED OUTPUT: Riya, Neha, Amit, Rakesh, Raj  (5 employees in Pune)
+
+
+=====================================================================================
+ TASK 3 : DEPARTMENT-WISE SALARY STATISTICS USING reduceByKey() / groupByKey()
+=====================================================================================
+
+# 3.1  Create a Pair RDD -> (department, salary)
+dept_sal = emp.map(lambda f: (f[3], int(f[5])))
+for r in dept_sal.collect(): print(r)
+
+# 3.2  reduceByKey() -> TOTAL salary per department
+dept_total = dept_sal.reduceByKey(lambda a, b: a + b)
+for r in dept_total.collect(): print(r)
+
+# 3.3  reduceByKey() -> NUMBER of employees per department
+dept_count = emp.map(lambda f: (f[3], 1)).reduceByKey(lambda a, b: a + b)
+for r in dept_count.collect(): print(r)
+
+# 3.4  reduceByKey() -> MAXIMUM salary per department
+dept_max = dept_sal.reduceByKey(lambda a, b: max(a, b))
+for r in dept_max.collect(): print(r)
+
+# 3.5  reduceByKey() -> MINIMUM salary per department
+dept_min = dept_sal.reduceByKey(lambda a, b: min(a, b))
+for r in dept_min.collect(): print(r)
+
+# 3.6  reduceByKey() -> AVERAGE salary per department  (sum, count method)
+dept_avg = dept_sal.mapValues(lambda s: (s, 1)).reduceByKey(lambda a, b: (a[0] + b[0], a[1] + b[1])).mapValues(lambda x: round(x[0] / float(x[1]), 2))
+for r in dept_avg.collect(): print(r)
+
+# 3.7  ALL STATISTICS TOGETHER in one reduceByKey -> (total, count, max, min)
+dept_stats = dept_sal.mapValues(lambda s: (s, 1, s, s)).reduceByKey(lambda a, b: (a[0] + b[0], a[1] + b[1], max(a[2], b[2]), min(a[3], b[3]))).map(lambda x: (x[0], x[1][0], x[1][1], round(x[1][0] / float(x[1][1]), 2), x[1][2], x[1][3]))
+print("(Department, Total, Count, Average, Max, Min)")
+for r in dept_stats.collect(): print(r)
+
+# 3.8  groupByKey() -> list of all salaries in each department
+dept_group = dept_sal.groupByKey().mapValues(list)
+for r in dept_group.collect(): print(r)
+
+# 3.9  groupByKey() -> names of employees in each department
+dept_names = emp.map(lambda f: (f[3], f[1])).groupByKey().mapValues(list)
+for r in dept_names.collect(): print(r)
+
+# 3.10 groupByKey() -> average salary using grouped values
+dept_avg_g = dept_sal.groupByKey().mapValues(lambda v: round(sum(v) / float(len(v)), 2))
+for r in dept_avg_g.collect(): print(r)
+
+ EXPECTED OUTPUT - DEPARTMENT-WISE SALARY STATISTICS
+ (order of rows may be different on your screen - that is normal in Spark)
+
+ +-----------+--------------+-------+-----------+--------+--------+
+ | Department| Total Salary | Count |  Average  |  Max   |  Min   |
+ +-----------+--------------+-------+-----------+--------+--------+
+ | IT        |    240500    |   4   |  60125.0  | 78000  | 49500  |
+ | HR        |    120000    |   2   |  60000.0  | 72000  | 48000  |
+ | Finance   |    147000    |   2   |  73500.0  | 85000  | 62000  |
+ | Sales     |    142000    |   2   |  71000.0  | 91000  | 51000  |
+ +-----------+--------------+-------+-----------+--------+--------+
+
+ groupByKey() output (salaries):
+   ('IT', [55000, 78000, 58000, 49500])
+   ('HR', [48000, 72000])
+   ('Finance', [62000, 85000])
+   ('Sales', [51000, 91000])
+
+
+=====================================================================================
+ TASK 4 : SORT THE RESULT AND DISPLAY TOP RECORDS
+=====================================================================================
+
+# 4.1  Sort departments by TOTAL salary (highest first)
+sorted_total = dept_total.sortBy(lambda x: x[1], ascending=False)
+for r in sorted_total.collect(): print(r)
+
+ EXPECTED:
+   ('IT', 240500)
+   ('Finance', 147000)
+   ('Sales', 142000)
+   ('HR', 120000)
+
+# 4.2  Sort departments by AVERAGE salary (highest first)
+sorted_avg = dept_avg.sortBy(lambda x: x[1], ascending=False)
+for r in sorted_avg.collect(): print(r)
+
+ EXPECTED:
+   ('Finance', 73500.0)
+   ('Sales', 71000.0)
+   ('IT', 60125.0)
+   ('HR', 60000.0)
+
+# 4.3  Sort departments alphabetically using sortByKey()
+for r in dept_total.sortByKey().collect(): print(r)
+
+ EXPECTED: Finance, HR, IT, Sales (A to Z)
+
+# 4.4  TOP 2 departments by total salary  -> take()
+print(sorted_total.take(2))
+
+ EXPECTED: [('IT', 240500), ('Finance', 147000)]
+
+# 4.5  TOP 3 highest paid employees (sortBy + take)
+top3 = emp.map(lambda f: (f[1], f[3], int(f[5]))).sortBy(lambda x: x[2], ascending=False)
+for r in top3.take(3): print(r)
+
+ EXPECTED:
+   ('Sonal', 'Sales', 91000)
+   ('Priya', 'Finance', 85000)
+   ('Rahul', 'IT', 78000)
+
+# 4.6  Same TOP 3 using takeOrdered()  (another method)
+print(emp.map(lambda f: (f[1], int(f[5]))).takeOrdered(3, key=lambda x: -x[1]))
+
+# 4.7  LOWEST 3 paid employees
+print(emp.map(lambda f: (f[1], int(f[5]))).takeOrdered(3, key=lambda x: x[1]))
+
+ EXPECTED: [('Neha', 48000), ('Raj', 49500), ('Rakesh', 51000)]
+
+# 4.8  (Optional) Save the final sorted statistics back to HDFS
+dept_stats.sortBy(lambda x: x[1], ascending=False).saveAsTextFile("/user/cloudera/spark_lab/dept_stats_output")
+
+# 4.9  Exit pyspark
+exit()
+
+ STEP : View the saved output from the Linux terminal:
+
+hdfs dfs -ls /user/cloudera/spark_lab/dept_stats_output
+hdfs dfs -cat /user/cloudera/spark_lab/dept_stats_output/part-*
+
+ NOTE: If you run 4.8 again you will get "Output directory already exists" error.
+       Delete the old output first:
+
+hdfs dfs -rm -r /user/cloudera/spark_lab/dept_stats_output
+
+
+=====================================================================================
+ TRANSFORMATIONS AND ACTIONS USED  (Task 4 - Identification)
+=====================================================================================
+
+ TRANSFORMATION = creates a NEW RDD from an existing RDD. It is LAZY
+                  (nothing runs until an action is called).
+ ACTION         = triggers the actual computation and RETURNS a result to the
+                  driver program or WRITES data to storage.
+
+ +----+-----------------+----------------+---------------------------------------------+
+ | No | Function        | Type           | Use in this assignment                      |
+ +----+-----------------+----------------+---------------------------------------------+
+ |  1 | textFile()      | Creates RDD    | Load employees.csv from HDFS                |
+ |  2 | map()           | Transformation | Split lines, make (dept, salary) pairs      |
+ |  3 | filter()        | Transformation | Remove header, select IT / salary > 60000   |
+ |  4 | mapValues()     | Transformation | Convert salary to (salary,1) / list / avg   |
+ |  5 | reduceByKey()   | Transformation | Dept-wise total, count, max, min, avg       |
+ |  6 | groupByKey()    | Transformation | Group salaries / names per department       |
+ |  7 | sortBy()        | Transformation | Sort by total / average / salary            |
+ |  8 | sortByKey()     | Transformation | Sort departments alphabetically             |
+ |  9 | count()         | Action         | Total number of records                     |
+ | 10 | first()         | Action         | Get header line                             |
+ | 11 | collect()       | Action         | Display all records of an RDD               |
+ | 12 | take(n)         | Action         | Display first / top n records               |
+ | 13 | takeOrdered()   | Action         | Top / bottom n employees by salary          |
+ | 14 | saveAsTextFile()| Action         | Save final result into HDFS                 |
+ +----+-----------------+----------------+---------------------------------------------+
+
+ reduceByKey() vs groupByKey():
+   * reduceByKey() combines values on each partition FIRST, then shuffles
+     -> less data transfer -> FASTER, preferred for sum / count / max / min.
+   * groupByKey() shuffles ALL values, then groups them -> more network
+     traffic -> use only when you need the full list of values.
+
+ Lineage (DAG) of the main flow:
+   textFile -> filter(header) -> map(split) -> map((dept,salary))
+            -> reduceByKey(sum) -> sortBy(total, desc) -> take(2)  [ACTION]
+
+
+=====================================================================================
+ PART E (OPTIONAL) : RUN THE WHOLE PROGRAM AS ONE SCRIPT USING spark-submit
+=====================================================================================
+
+ STEP 1 : In the Linux terminal (NOT inside pyspark) create the script:
+
+cd /home/cloudera/spark_lab
+gedit emp_rdd.py
+
+ STEP 2 : Paste the code below in gedit, save (Ctrl+S) and close:
+
+-------------------------- emp_rdd.py (copy from here) ------------------------------
+from pyspark import SparkContext
+
+sc = SparkContext("local", "EmployeeRDD")
+sc.setLogLevel("ERROR")
+
+# TASK 1
+emp_rdd = sc.textFile("/user/cloudera/spark_lab/employees.csv")
+header = emp_rdd.first()
+emp = emp_rdd.filter(lambda line: line != header).map(lambda line: line.split(","))
+print("===== TASK 1 =====")
+print("Total employee records : %d" % emp.count())
+
+# TASK 2
+print("===== TASK 2 : IT Department =====")
+for r in emp.filter(lambda f: f[3] == "IT").map(lambda f: (f[1], f[4], int(f[5]))).collect():
+    print(r)
+print("===== TASK 2 : Salary > 60000 =====")
+for r in emp.filter(lambda f: int(f[5]) > 60000).map(lambda f: (f[1], f[3], int(f[5]))).collect():
+    print(r)
+
+# TASK 3
+dept_sal = emp.map(lambda f: (f[3], int(f[5])))
+dept_stats = dept_sal.mapValues(lambda s: (s, 1, s, s)) \
+    .reduceByKey(lambda a, b: (a[0] + b[0], a[1] + b[1], max(a[2], b[2]), min(a[3], b[3]))) \
+    .map(lambda x: (x[0], x[1][0], x[1][1], round(x[1][0] / float(x[1][1]), 2), x[1][2], x[1][3]))
+print("===== TASK 3 : (Dept, Total, Count, Avg, Max, Min) =====")
+for r in dept_stats.collect():
+    print(r)
+print("===== TASK 3 : groupByKey =====")
+for r in dept_sal.groupByKey().mapValues(list).collect():
+    print(r)
+
+# TASK 4
+print("===== TASK 4 : Departments sorted by total salary =====")
+for r in dept_stats.sortBy(lambda x: x[1], ascending=False).collect():
+    print(r)
+print("===== TASK 4 : Top 3 highest paid employees =====")
+for r in emp.map(lambda f: (f[1], f[3], int(f[5]))).sortBy(lambda x: x[2], ascending=False).take(3):
+    print(r)
+
+sc.stop()
+-------------------------- (copy till here) -----------------------------------------
+
+ STEP 3 : Run the script:
+
+spark-submit /home/cloudera/spark_lab/emp_rdd.py
+
+
+=====================================================================================
+ COMMON ERRORS AND FIXES
+=====================================================================================
+ 1. "Input path does not exist"      -> File not in HDFS. Redo STEP 10, 11, 12.
+ 2. "ValueError: invalid literal for int()" -> Header was not removed. Run step 1.3
+                                        and 1.4 again before converting salary.
+ 3. "IndentationError"               -> Remove spaces at the start of the line.
+ 4. "Name node is in safe mode"      -> sudo -u hdfs hdfs dfsadmin -safemode leave
+ 5. "Output directory already exists"-> hdfs dfs -rm -r <output folder>
+ 6. pyspark shows u'IT' instead of 'IT' -> Normal in Python 2 (u = unicode). OK.
+ 7. Want to read local file instead of HDFS ->
+       sc.textFile("file:///home/cloudera/spark_lab/employees.csv")
+
+
+=====================================================================================
+ CONCLUSION
+=====================================================================================
+ The employee dataset was loaded into Spark as an RDD from HDFS on Cloudera.
+ The total number of records (10) was counted. map() and filter() were used to
+ select employees by department (IT) and salary (> 60000). reduceByKey() and
+ groupByKey() were used to compute department-wise total, count, average,
+ maximum and minimum salary. The results were sorted using sortBy()/sortByKey()
+ and top records were displayed using take() and takeOrdered(). Transformations
+ (map, filter, mapValues, reduceByKey, groupByKey, sortBy, sortByKey) are lazy,
+ and actions (count, first, collect, take, takeOrdered, saveAsTextFile) trigger
+ the execution.
+=====================================================================================

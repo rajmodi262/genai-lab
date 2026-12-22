@@ -1,0 +1,6 @@
+Keyword (BM25)	2
+Semantic (vector)	10
+Hybrid (RRF)	12
+Hybrid + re-rank	268
+chunks	580
+sources	10
