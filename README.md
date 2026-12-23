@@ -12,7 +12,7 @@
 
 MIT-WPU · DCET · Generative Artificial Intelligence (AID4PE54A) · Batch 2023–2027
 
-Everything runs on this laptop with **no internet**: the datasets, trained models, Hugging Face Transformers, the local LLM (Ollama), the vector database (ChromaDB) and Langflow.
+After the downloads below, everything runs with **no internet**: the datasets, trained models, Hugging Face Transformers, the local LLM (Ollama), the vector database (ChromaDB) and Langflow.
 
 ## ▶ How to start (for the demo)
 
@@ -34,11 +34,11 @@ The sidebar of every page shows **Offline mode**, whether the internet is reacha
 | 4 | GenAI apps (HF Spaces) | `app/pages/4_GenAI_Applications.py` | Synthetic data, code generation, depth estimation, summarization, video processing |
 | 5 | Prompt engineering (IBM watsonx) | `app/pages/5_Prompt_Engineering.py`, `app/common/watsonx.py` | Prompt Lab: Freeform/Structured, 11 exercises, parameter comparison, tokens, log; watsonx tab (online) |
 | 6 | LLM interface + tool-calling agent | `app/common/tools.py`, `langflow_flows/lab6_*.json` | Agent with 7 tools + trace; plain LLM chat for comparison |
-| 7 | Scrape & summarize agent | `labs/lab7_scraper_agent/scrape_summarize_agent.py`, `app/common/scraper.py` | Pipeline + agent mode + faithfulness check |
+| 7 | Scrape & summarize agent | `labs/lab7_scraper_agent/scrape_summarize_agent.py`, `app/common/scraper.py` | Pipeline + agent mode + topic check of every summary sentence |
 | 8 | RAG agent | `app/common/rag.py`, `langflow_flows/lab8_*.json` | Build index · Ask with citations · Vector-space plot |
 | 9 | Document search with vector DBs (+ RAG) | `app/common/docsearch.py`, `langflow_flows/lab9_document_search_and_rag.json` | Visual concepts (embeddings, similarity, chunking, HNSW) · semantic / BM25 / hybrid / re-rank search · RAG answers · 3-D vector space · Recall@5 & MRR evaluation |
 
-## Models used (all cached locally)
+## Models used (downloaded once, then local)
 
 * **LLM:** `qwen2.5:3b` (Ollama). **Code LLM:** `qwen2.5-coder:1.5b`. **Langflow embeddings:** `nomic-embed-text`.
 * **Hugging Face:** DistilBERT-SST2, BERT-NER, DeBERTa-v3 zero-shot, DistilBART-CNN, DistilBERT-SQuAD, MarianMT en→hi/fr/de, DistilGPT-2, Depth-Anything-V2-Small, YOLOS-tiny, VideoMAE-Kinetics, all-MiniLM-L6-v2.
@@ -48,6 +48,7 @@ The sidebar of every page shows **Offline mode**, whether the internet is reacha
 ```
 python setup/download_data.py        # MNIST, Fashion-MNIST, articles, sample media
 python setup/download_models.py      # Hugging Face models
+python -c "from sentence_transformers import CrossEncoder; CrossEncoder('cross-encoder/ms-marco-MiniLM-L6-v2')"   # re-ranker for Lab 9
 ollama pull qwen2.5:3b && ollama pull qwen2.5-coder:1.5b && ollama pull nomic-embed-text
 python setup/build_notebooks.py      # then run the two notebooks to train Labs 1-2
 ```
@@ -87,3 +88,15 @@ erDiagram
 - The college lab manual is not in this repository. Put your own PDFs in `data/knowledge`.
 - Labs 5 to 8 need Ollama running.
 - `employees.csv` holds sample data.
+- Lab 9 opens with the method "Hybrid + re-rank". Without the re-ranker model it shows an error; choose "Hybrid" or download the model as shown above.
+- The check in Lab 7 compares topics. It finds sentences that do not belong to the article, but not a sentence that says the opposite.
+
+## How good is the search?
+
+| Method | 12 questions with the words of the documents: MRR | 12 reworded questions: MRR | Reworded: right file first |
+|---|---|---|---|
+| Keyword (BM25, written from scratch) | 0.944 | 0.417 | 25% |
+| Meaning (MiniLM) | 0.875 | **0.799** | **75%** |
+| Hybrid | **0.958** | 0.565 | 42% |
+
+Both sets are small. They show that the winner depends on how people ask.
